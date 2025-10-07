@@ -1,0 +1,50 @@
+Using launch settings from /home/sgodilla/Documents/Daemo/daemo-live-bridge/.NET/CrmApp/Properties/launchSettings.json...
+Building...
+[Daemo SDK] Newtonsoft.Json.Schema license registered.
+[Daemo SDK] Registered async function: listMyDeals
+[Daemo SDK] Registered async function: listMyContacts
+[Daemo SDK] Registered async function: createNote
+[Daemo SDK] Warning: Function 'createNote' has 5 parameters. Consider grouping related parameters for better AI comprehension.
+[Daemo SDK] Registered async function: searchMyNotes
+[Daemo SDK] Registered async function: updateMyDealStage
+[Daemo SDK] Registered async function: getDealPipelineSummary
+[Daemo SDK] Registered async function: findAllDeals
+[Daemo SDK] Registered async function: getTopPerformingReps
+[Daemo SDK] Registered async function: reassignDeal
+[Daemo SDK] Registered async function: listAllUsers
+[Daemo SDK] Registered async function: permanentlyDeleteContact
+[Daemo SDK] Registered async function: deleteUserAndReassignData
+[Daemo SDK] Live Bridge is active.
+Stack overflow.
+   at Newtonsoft.Json.Linq.JContainer.TryAddInternal(Int32, System.Object, Boolean, Boolean)
+   at Newtonsoft.Json.Linq.JContainer.TryAdd(System.Object)
+   at Newtonsoft.Json.Linq.JTokenWriter.AddJValue(Newtonsoft.Json.Linq.JValue, Newtonsoft.Json.JsonToken)
+   at Newtonsoft.Json.Linq.JTokenWriter.WriteValue(System.String)
+   at Newtonsoft.Json.JsonWriter.WriteValue(Newtonsoft.Json.JsonWriter, Newtonsoft.Json.Utilities.PrimitiveTypeCode, System.Object)
+   at Newtonsoft.Json.Serialization.JsonSerializerInternalWriter.SerializePrimitive(Newtonsoft.Json.JsonWriter, System.Object, Newtonsoft.Json.Serialization.JsonPrimitiveContract, Newtonsoft.Json.Serialization.JsonProperty, Newtonsoft.Json.Serialization.JsonContainerContract, Newtonsoft.Json.Serialization.JsonProperty)
+   at Newtonsoft.Json.Serialization.JsonSerializerInternalWriter.SerializeValue(Newtonsoft.Json.JsonWriter, System.Object, Newtonsoft.Json.Serialization.JsonContract, Newtonsoft.Json.Serialization.JsonProperty, Newtonsoft.Json.Serialization.JsonContainerContract, Newtonsoft.Json.Serialization.JsonProperty)
+   at Newtonsoft.Json.Serialization.JsonSerializerInternalWriter.SerializeObject(Newtonsoft.Json.JsonWriter, System.Object, Newtonsoft.Json.Serialization.JsonObjectContract, Newtonsoft.Json.Serialization.JsonProperty, Newtonsoft.Json.Serialization.JsonContainerContract, Newtonsoft.Json.Serialization.JsonProperty)
+   at Newtonsoft.Json.Serialization.JsonSerializerInternalWriter.SerializeValue(Newtonsoft.Json.JsonWriter, System.Object, Newtonsoft.Json.Serialization.JsonContract, Newtonsoft.Json.Serialization.JsonProperty, Newtonsoft.Json.Serialization.JsonContainerContract, Newtonsoft.Json.Serialization.JsonProperty)
+   at Newtonsoft.Json.Serialization.JsonSerializerInternalWriter.Serialize(Newtonsoft.Json.JsonWriter, System.Object, System.Type)
+   at Newtonsoft.Json.JsonSerializer.SerializeInternal(Newtonsoft.Json.JsonWriter, System.Object, System.Type)
+   at Newtonsoft.Json.JsonSerializer.Serialize(Newtonsoft.Json.JsonWriter, System.Object)
+   at Newtonsoft.Json.Linq.JToken.FromObjectInternal(System.Object, Newtonsoft.Json.JsonSerializer)
+   at Newtonsoft.Json.Linq.JObject.FromObject(System.Object, Newtonsoft.Json.JsonSerializer)
+   at Newtonsoft.Json.Linq.JObject.FromObject(System.Object)
+   at Daemo.SDK.CustomSchemaGenerator.GenerateSchemaInternal(System.Type)
+   at Daemo.SDK.CustomSchemaGenerator.GenerateSchemaInternal(System.Type)
+   at Daemo.SDK.CustomSchemaGenerator.GenerateSchemaInternal(System.Type)
+   at Daemo.SDK.CustomSchemaGenerator.GenerateSchemaInternal(System.Type)
+   at Daemo.SDK.CustomSchemaGenerator.GenerateSchemaInternal(System.Type)
+   at Daemo.SDK.CustomSchemaGenerator.GenerateSchemaInternal(System.Type)
+   at Daemo.SDK.CustomSchemaGenerator.GenerateSchemaInternal(System.Type)
+   at Daemo.SDK.CustomSchemaGenerator.GenerateSchemaInternal(System.Type)
+   at Daemo.SDK.CustomSchemaGenerator.GenerateSchemaInternal(System.Type)
+   at Daemo.SDK.CustomSchemaGenerator.GenerateSchemaInternal(System.Type)
+   at Daemo.SDK.CustomSchemaGenerator.GenerateSchemaInternal(System.Type)
+   at Daemo.SDK.CustomSchemaGenerator.GenerateSchemaInternal(System.Type)
+   at Daemo.SDK.CustomSchemaGenerator.GenerateSchema(System.Type)
+   at Daemo.SDK.DaemoService.WriteSessionFile()
+   at Daemo.SDK.DaemoService.Map(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)
+   at Daemo.SDK.Extensions.MapDaemoWithAgent(Microsoft.AspNetCore.Builder.WebApplication)
+   at Program.<Main>$(System.String[])
