@@ -8,7 +8,7 @@ namespace CrmApp.Controllers;
 
 [ApiController]
 [Route("users")]
-[Authorize]
+[Authorize(Roles = "Admin")]
 public class UsersController : ControllerBase
 {
     private readonly CrmService _crmService;

@@ -47,9 +47,7 @@ var openAiApiKey = builder.Configuration["OPENAI_API_KEY"]; // Required for note
 var geminiApiKey = builder.Configuration["GEMINI_API_KEY"]; // For the agent
 var jwtSecretKey = builder.Configuration["JWT_SECRET_KEY"] ?? throw new InvalidOperationException("JWT_SECRET_KEY is required.");
 
-// =================================================================
 // JWT AUTHENTICATION CONFIGURATION
-// =================================================================
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -62,7 +60,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidIssuer = builder.Configuration["JWT_ISSUER"] ?? "CrmApp",
             ValidAudience = builder.Configuration["JWT_AUDIENCE"] ?? "CrmApp",
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecretKey)),
-            ClockSkew = TimeSpan.Zero // Remove default 5 minute clock skew
+            ClockSkew = TimeSpan.Zero
         };
     });
 
@@ -117,9 +115,27 @@ app.MapDaemoWithAgent();
 // Apply CORS middleware
 app.UseCors(MyAllowSpecificOrigins);
 
-// =================================================================
+// ADD REQUEST LOGGING MIDDLEWARE
+app.Use(async (context, next) =>
+{
+    var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
+    var startTime = DateTime.UtcNow;
+    
+    logger.LogInformation("🌐 {Method} {Path} - Started", 
+        context.Request.Method, 
+        context.Request.Path);
+    
+    await next();
+    
+    var duration = DateTime.UtcNow - startTime;
+    logger.LogInformation("✅ {Method} {Path} - {StatusCode} ({Duration}ms)", 
+        context.Request.Method, 
+        context.Request.Path, 
+        context.Response.StatusCode,
+        duration.TotalMilliseconds);
+});
+
 // ADD AUTHENTICATION & AUTHORIZATION MIDDLEWARE
-// =================================================================
 app.UseAuthentication();
 app.UseAuthorization();
 

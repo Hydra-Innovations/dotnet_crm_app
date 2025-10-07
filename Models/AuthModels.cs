@@ -21,6 +21,9 @@ public class UserCredential
     [BsonElement("password_hash")]
     public string PasswordHash { get; set; } = string.Empty;
 
+    [BsonElement("roles")]
+    public List<string> Roles { get; set; } = new(); // Add roles field
+
     [BsonElement("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
@@ -35,4 +38,24 @@ public class JwtSettings
     public string Issuer { get; set; } = string.Empty;
     public string Audience { get; set; } = string.Empty;
     public int ExpirationMinutes { get; set; } = 60;
+}
+
+// Standard roles for the CRM system
+public static class UserRoles
+{
+    public const string Admin = "Admin";
+    public const string SalesManager = "SalesManager";
+    public const string SalesRep = "SalesRep";
+
+    public static readonly List<string> AllRoles = new()
+    {
+        Admin,
+        SalesManager,
+        SalesRep
+    };
+
+    public static bool IsValidRole(string role)
+    {
+        return AllRoles.Contains(role);
+    }
 }
