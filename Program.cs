@@ -70,6 +70,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddSingleton<CrmService>();
 builder.Services.AddSingleton<AuthService>();
 builder.Services.AddSingleton<CrmFunctions>();
+builder.Services.AddSingleton<CrmAnalyticsFunctions>();
 
 // Register JSON License
 DaemoService.RegisterLicense("5712-P5nRvZLfq4BsJXdARcCvnbP/gb92a9Dt/cH6qXAHvZjXUXGsYctSd4VVhTSak/hpL/r4NqZy4LnrQ5lkoRqJc1fCYYIPhyqg8s42looV/xG/bUbOjH8cWGGrgeaZAxPDm00F1+Sm5K60Tne16GqvfS9r9Too3S6ExFjVpu1lh1h7IklkIjo1NzEyLCJFeHBpcnlEYXRlIjoiMjAyNi0wOS0xOFQwMTozMjo1Mi4wNzYzMTAzWiIsIlR5cGUiOiJKc29uU2NoZW1hSW5kaWUifQ==");
@@ -79,18 +80,39 @@ builder.Services.AddDaemoWithAgent(daemo =>
 {
     var serviceProvider = builder.Services.BuildServiceProvider();
     var crmFunctions = serviceProvider.GetRequiredService<CrmFunctions>();
+    var analyticsFunctions = serviceProvider.GetRequiredService<CrmAnalyticsFunctions>(); // Add this line
 
     daemo.WithServiceName("crm")
         .WithSystemPrompt(@"
-            You are a helpful CRM assistant. Your capabilities depend on your assigned role.
-            - **All Roles**: You must know the user's `ownerId` before performing actions. If you don't have it from context, ask the user.
-            - **SalesRep Role**: You can only access and manage your own contacts, deals, and notes.
-            - **SalesManager Role**: You can view data for all sales reps and perform management tasks like reassigning deals.
-            - **Admin Role**: You have full access, including dangerous operations like deleting users and data. Be extremely cautious and confirm before executing destructive actions.
-            - When creating entities, confirm success by returning the new ID.
-            - When searching or listing, summarize the results concisely.
+            You are an intelligent CRM assistant helping sales professionals analyze their data and make better decisions.
+            
+            **Your Capabilities:**
+            - Deal Analytics: Pipeline analysis, win rates, forecasting, deal velocity
+            - Contact Intelligence: Relationship history, company insights, engagement metrics
+            - Time-based Analysis: Trends, historical performance, date range queries
+            
+            **Role-Based Access:**
+            - Sales Reps can only see their own data
+            - Sales Managers and Admins can see all data
+            
+            **Best Practices:**
+            - Use multiple functions in combination for complex queries
+            - Provide actionable insights, not just raw data
+            - Format numbers clearly (use currency for money, percentages for rates)
+            - Highlight important trends and anomalies
+            - When analyzing time periods, be specific about the date range
+            
+            **Example Queries You Can Handle:**
+            - 'What's my pipeline value by stage?'
+            - 'Show me deals closing in the next 30 days'
+            - 'What's our win rate this quarter?'
+            - 'Find all contacts at Acme Corp'
+            - 'Which contacts haven't been engaged in 90 days?'
+            - 'What's my average deal size?'
+            - 'Show me monthly deal creation trends'
         ")
-        .RegisterService(crmFunctions);
+        .RegisterService(crmFunctions)
+        .RegisterService(analyticsFunctions);
 },
 options => {
     options.DefaultLlmConfig = new DaemoLlmConfig
