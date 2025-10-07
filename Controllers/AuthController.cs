@@ -64,10 +64,15 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> Login(LoginRequest request)
     {
         _logger.LogInformation("Login attempt for username: {Username}", request.Username);
+        _logger.LogDebug("Login request body - Username: '{Username}', Password length: {PasswordLength}", 
+            request.Username ?? "null", 
+            request.Password?.Length ?? 0);
 
         if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Password))
         {
-            _logger.LogWarning("Login failed: Missing credentials");
+            _logger.LogWarning("Login failed: Missing credentials - Username: '{Username}', Password: '{HasPassword}'", 
+                request.Username ?? "null", 
+                string.IsNullOrWhiteSpace(request.Password) ? "empty" : "provided");
             return BadRequest(new { error = "Username and password are required" });
         }
 
@@ -219,15 +224,34 @@ public class AuthController : ControllerBase
     }
 }
 
-public record RegisterRequest(
-    string Username,
-    string Password,
-    string Name,
-    List<string>? Roles,
-    UserInfo? UserInfo
-);
+// UPDATED: Use property syntax instead of positional parameters
+public class RegisterRequest
+{
+    public string Username { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public List<string>? Roles { get; set; }
+    public UserInfo? UserInfo { get; set; }
+}
 
-public record LoginRequest(string Username, string Password);
-public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
-public record AddRoleRequest(string Role);
-public record SetRolesRequest(List<string> Roles);
+public class LoginRequest
+{
+    public string Username { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+}
+
+public class ChangePasswordRequest
+{
+    public string CurrentPassword { get; set; } = string.Empty;
+    public string NewPassword { get; set; } = string.Empty;
+}
+
+public class AddRoleRequest
+{
+    public string Role { get; set; } = string.Empty;
+}
+
+public class SetRolesRequest
+{
+    public List<string> Roles { get; set; } = new();
+}

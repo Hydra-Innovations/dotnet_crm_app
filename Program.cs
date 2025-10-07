@@ -135,6 +135,23 @@ app.Use(async (context, next) =>
         duration.TotalMilliseconds);
 });
 
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/auth/login") && context.Request.Method == "POST")
+    {
+        context.Request.EnableBuffering();
+        var buffer = new byte[Convert.ToInt32(context.Request.ContentLength ?? 0)];
+        await context.Request.Body.ReadAsync(buffer, 0, buffer.Length);
+        var bodyAsText = Encoding.UTF8.GetString(buffer);
+        context.Request.Body.Position = 0;
+        
+        var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
+        logger.LogInformation("Raw login request body: {Body}", bodyAsText);
+    }
+    
+    await next();
+});
+
 // ADD AUTHENTICATION & AUTHORIZATION MIDDLEWARE
 app.UseAuthentication();
 app.UseAuthorization();
