@@ -5,6 +5,7 @@ using Daemo.SDK;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,21 +25,34 @@ builder.WebHost.ConfigureKestrel(options =>
     options.ListenAnyIP(3001);
 });
 
-// Add CORS Policy
+// Add CORS Policy - Permissive in development
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(name: MyAllowSpecificOrigins,
-                      policy  =>
-                      {
-                          policy.WithOrigins("http://localhost:3000") // Frontend URL
-                                .AllowAnyHeader()
-                                .AllowAnyMethod();
-                      });
+        policy =>
+        {
+            if (builder.Environment.IsDevelopment())
+            {
+                // In development, allow all origins (Postman, curl, etc.)
+                policy.AllowAnyOrigin()
+                      .AllowAnyHeader()
+                      .AllowAnyMethod();
+            }
+            else
+            {
+                // In production, be restrictive
+                policy.WithOrigins("http://localhost:3000", "https://your-production-domain.com")
+                      .AllowAnyHeader()
+                      .AllowAnyMethod()
+                      .AllowCredentials();
+            }
+        });
 });
 
 // Add services for API Controllers
 builder.Services.AddControllers();
 builder.Services.AddHttpClient(); // For OpenAI embeddings
+builder.Services.AddEndpointsApiExplorer(); // Required for Swagger
 
 // Configuration
 var mongoDbUri = builder.Configuration["MONGODB_URI"] ?? throw new InvalidOperationException("MONGODB_URI is required.");
@@ -46,6 +60,51 @@ var mongoDbName = builder.Configuration["MONGODB_DB_NAME"] ?? "daemo_crm";
 var openAiApiKey = builder.Configuration["OPENAI_API_KEY"]; // Required for note embeddings
 var geminiApiKey = builder.Configuration["GEMINI_API_KEY"]; // For the agent
 var jwtSecretKey = builder.Configuration["JWT_SECRET_KEY"] ?? throw new InvalidOperationException("JWT_SECRET_KEY is required.");
+
+// Configure Swagger/OpenAPI
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "Daemo CRM API",
+        Version = "v1",
+        Description = "A comprehensive CRM API with AI-powered agent capabilities, built with Daemo SDK",
+        Contact = new OpenApiContact
+        {
+            Name = "CRM Team",
+            Email = "support@crmapp.com"
+        }
+    });
+
+    // Configure JWT Bearer authentication in Swagger
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Description = "JWT Authorization header using the Bearer scheme. Enter 'Bearer' [space] and then your token in the text input below.",
+        Name = "Authorization",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.ApiKey,
+        Scheme = "Bearer",
+        BearerFormat = "JWT"
+    });
+
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
+
+    // Enable annotations for better documentation
+    options.EnableAnnotations();
+});
 
 // JWT AUTHENTICATION CONFIGURATION
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -61,6 +120,23 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = builder.Configuration["JWT_AUDIENCE"] ?? "CrmApp",
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecretKey)),
             ClockSkew = TimeSpan.Zero
+        };
+
+        // Add detailed logging for authentication failures
+        options.Events = new JwtBearerEvents
+        {
+            OnAuthenticationFailed = context =>
+            {
+                var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
+                logger.LogWarning("Authentication failed: {Error}", context.Exception.Message);
+                return Task.CompletedTask;
+            },
+            OnChallenge = context =>
+            {
+                var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
+                logger.LogWarning("Authentication challenge: {Error}", context.Error);
+                return Task.CompletedTask;
+            }
         };
     });
 
@@ -80,7 +156,7 @@ builder.Services.AddDaemoWithAgent(daemo =>
 {
     var serviceProvider = builder.Services.BuildServiceProvider();
     var crmFunctions = serviceProvider.GetRequiredService<CrmFunctions>();
-    var analyticsFunctions = serviceProvider.GetRequiredService<CrmAnalyticsFunctions>(); // Add this line
+    var analyticsFunctions = serviceProvider.GetRequiredService<CrmAnalyticsFunctions>();
 
     daemo.WithServiceName("crm")
         .WithSystemPrompt(@"
@@ -131,10 +207,22 @@ options => {
 
 var app = builder.Build();
 
+// Enable Swagger UI in development
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Daemo CRM API v1");
+        options.RoutePrefix = "swagger"; // Access at http://localhost:3001/swagger
+        options.DocumentTitle = "Daemo CRM API Documentation";
+    });
+}
+
 // Enable Daemo gRPC service and agent client
 app.MapDaemoWithAgent();
 
-// Apply CORS middleware
+// Apply CORS middleware BEFORE authentication
 app.UseCors(MyAllowSpecificOrigins);
 
 // ADD REQUEST LOGGING MIDDLEWARE
@@ -157,23 +245,6 @@ app.Use(async (context, next) =>
         duration.TotalMilliseconds);
 });
 
-app.Use(async (context, next) =>
-{
-    if (context.Request.Path.StartsWithSegments("/auth/login") && context.Request.Method == "POST")
-    {
-        context.Request.EnableBuffering();
-        var buffer = new byte[Convert.ToInt32(context.Request.ContentLength ?? 0)];
-        await context.Request.Body.ReadAsync(buffer, 0, buffer.Length);
-        var bodyAsText = Encoding.UTF8.GetString(buffer);
-        context.Request.Body.Position = 0;
-        
-        var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
-        logger.LogInformation("Raw login request body: {Body}", bodyAsText);
-    }
-    
-    await next();
-});
-
 // ADD AUTHENTICATION & AUTHORIZATION MIDDLEWARE
 app.UseAuthentication();
 app.UseAuthorization();
@@ -182,15 +253,30 @@ app.UseAuthorization();
 app.MapControllers();
 
 // Root endpoint (no auth required)
-app.MapGet("/", () => Results.Json(new { message = "Welcome to Daemo CRM!" }));
+app.MapGet("/", () => Results.Json(new { 
+    message = "Welcome to Daemo CRM!", 
+    swagger = "/swagger",
+    health = "/health"
+}))
+.WithName("Root")
+.WithTags("General")
+.Produces<object>(200);
 
-// Test endpoint (no auth required)
-app.MapGet("/hello/{name?}", (string? name) => Results.Json(new { message = $"Hello {name ?? "World"}!" }));
+// Health check endpoint
+app.MapGet("/health", () => Results.Json(new { 
+    status = "healthy", 
+    timestamp = DateTime.UtcNow,
+    service = "Daemo CRM API"
+}))
+.WithName("HealthCheck")
+.WithTags("General")
+.Produces<object>(200);
 
 Console.WriteLine("🚀 Starting CRM app with Daemo AI Agent and JWT Authentication...");
 Console.WriteLine($"📦 MongoDB connected to database: {mongoDbName}");
 Console.WriteLine("🤖 gRPC server for functions available on port 50051");
 Console.WriteLine("🌐 Web API for CRM REST endpoints available on http://localhost:3001");
+Console.WriteLine("📚 Swagger UI available at http://localhost:3001/swagger");
 Console.WriteLine("🧠 AI Agent endpoint available at POST /api/agent/ask");
 Console.WriteLine("🔐 JWT Authentication enabled - Use /auth/login and /auth/register");
 
