@@ -2,12 +2,15 @@ using Daemo.SDK;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using System.Threading.Tasks;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace CrmApp.Controllers;
 
 [ApiController]
 [Route("api/agent")]
-[Authorize] // Require JWT authentication
+[Authorize] // Require JWT authentication for all agent interactions
 public class AgentController : ControllerBase
 {
     private readonly DaemoClient _agentClient;
@@ -27,7 +30,6 @@ public class AgentController : ControllerBase
             return BadRequest(new { error = "Query cannot be empty." });
         }
 
-        // Extract userId and roles from JWT token
         var userId = User.FindFirst("userId")?.Value;
         var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
         
@@ -36,23 +38,22 @@ public class AgentController : ControllerBase
             return Unauthorized(new { error = "Invalid token: userId not found" });
         }
 
-        // Determine the primary role (for single-role RBAC in Daemo)
         var primaryRole = DeterminePrimaryRole(roles);
 
         _logger.LogInformation(
-            "Agent query from user {UserId} with role {Role}: {Query}", 
+            "Agent query from user {UserId} with role {Role} in thread {ThreadId}: {Query}", 
             userId, 
             primaryRole, 
+            request.ThreadId ?? "new",
             request.Query);
 
-        // Build context with userId and role for automatic injection
         var context = new Dictionary<string, string>
         {
             ["ownerId"] = userId,
-            ["userId"] = userId
+            ["userId"] = userId,
+            ["role"] = primaryRole
         };
 
-        // Merge any additional context from the request
         if (request.Context != null)
         {
             foreach (var kvp in request.Context)
@@ -61,37 +62,28 @@ public class AgentController : ControllerBase
             }
         }
 
-        // The LLM and Storage configuration are handled by the client's default settings in Program.cs
         var result = await _agentClient.ProcessQueryAsync(
             request.Query, 
             request.ThreadId, 
-            primaryRole, // Pass role for RBAC
-            context      // Pass context for parameter injection
+            primaryRole,
+            context
         );
 
         if (!result.Success)
         {
-            return StatusCode(500, new 
-            { 
-                error = "Agent failed to process the query.", 
-                details = result.ErrorMessage 
-            });
+            return StatusCode(500, new { error = "Agent failed to process the query.", details = result.ErrorMessage });
         }
 
         return Ok(result);
     }
 
-    [HttpPost("thread")]
+    [HttpPost("threads")]
     public async Task<IActionResult> CreateThread()
     {
         var result = await _agentClient.CreateThreadAsync();
         if (!result.Success)
         {
-            return StatusCode(500, new 
-            { 
-                error = "Failed to create a new thread.", 
-                details = result.ErrorMessage 
-            });
+            return StatusCode(500, new { error = "Failed to create a new thread.", details = result.ErrorMessage });
         }
         return Ok(new { threadId = result.ThreadId });
     }
@@ -102,18 +94,33 @@ public class AgentController : ControllerBase
         var result = await _agentClient.ListThreadsAsync();
         if (!result.Success)
         {
-            return StatusCode(500, new 
-            { 
-                error = "Failed to list threads.", 
-                details = result.ErrorMessage 
-            });
+            return StatusCode(500, new { error = "Failed to list threads.", details = result.ErrorMessage });
         }
         return Ok(result.Threads);
     }
 
-    /// <summary>
-    /// Determines the primary role for RBAC. Priority: Admin > SalesManager > SalesRep
-    /// </summary>
+    [HttpGet("threads/{id}")]
+    public async Task<IActionResult> GetThread(string id)
+    {
+        var result = await _agentClient.GetThreadAsync(id);
+        if (!result.Success || result.Thread == null)
+        {
+            return NotFound(new { error = "Thread not found or failed to retrieve.", details = result.ErrorMessage });
+        }
+        return Ok(result);
+    }
+
+    [HttpDelete("threads/{id}")]
+    public async Task<IActionResult> DeleteThread(string id)
+    {
+        var result = await _agentClient.DeleteThreadAsync(id);
+        if (!result.Success)
+        {
+            return StatusCode(500, new { error = "Failed to delete thread.", details = result.ErrorMessage });
+        }
+        return Ok(new { message = $"Thread {id} deleted successfully." });
+    }
+
     private static string DeterminePrimaryRole(List<string> roles)
     {
         if (roles.Contains("Admin")) return "Admin";

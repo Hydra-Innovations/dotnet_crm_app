@@ -152,7 +152,7 @@ builder.Services.AddSingleton<CrmAnalyticsFunctions>();
 DaemoService.RegisterLicense("5712-P5nRvZLfq4BsJXdARcCvnbP/gb92a9Dt/cH6qXAHvZjXUXGsYctSd4VVhTSak/hpL/r4NqZy4LnrQ5lkoRqJc1fCYYIPhyqg8s42looV/xG/bUbOjH8cWGGrgeaZAxPDm00F1+Sm5K60Tne16GqvfS9r9Too3S6ExFjVpu1lh1h7IklkIjo1NzEyLCJFeHBpcnlEYXRlIjoiMjAyNi0wOS0xOFQwMTozMjo1Mi4wNzYzMTAzWiIsIlR5cGUiOiJKc29uU2NoZW1hSW5kaWUifQ==");
 
 // Configure Daemo with CRM functions and the AI agent
-builder.Services.AddDaemoWebsocket(daemo =>
+builder.Services.AddDaemoHosted(daemo =>
 {
     var serviceProvider = builder.Services.BuildServiceProvider();
     var crmFunctions = serviceProvider.GetRequiredService<CrmFunctions>();
@@ -191,7 +191,7 @@ builder.Services.AddDaemoWebsocket(daemo =>
         .RegisterService(analyticsFunctions);
 },
 options => {
-    options.DaemoUrl = builder.Configuration["Daemo:Url"]!;
+    options.DaemoGatewayUrl  = builder.Configuration["Daemo:Url"]!;
     options.AgentApiKey = builder.Configuration["Daemo:AgentApiKey"];
 });
 
