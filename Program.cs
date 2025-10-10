@@ -191,7 +191,7 @@ builder.Services.AddDaemoHosted(daemo =>
         .RegisterService(analyticsFunctions);
 },
 options => {
-    options.DaemoGatewayUrl  = builder.Configuration["Daemo:Url"]!;
+    options.DaemoGatewayUrl  = builder.Configuration["Daemo:GatewayUrl"]!;
     options.AgentApiKey = builder.Configuration["Daemo:AgentApiKey"];
 });
 
