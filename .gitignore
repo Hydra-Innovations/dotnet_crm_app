@@ -1,3 +1,4 @@
 .daemo/
 bin/
 obj/
+.auth_token
