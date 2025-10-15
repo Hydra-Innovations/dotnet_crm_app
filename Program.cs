@@ -19,8 +19,6 @@ var MyAllowSpecificOrigins = "_myAllowSpecificOrigins";
 // Configure Kestrel for HTTP/2 (Daemo) and HTTP/1.1 (Web API)
 builder.WebHost.ConfigureKestrel(options =>
 {
-    // Daemo function bridge server (Rust -> .NET calls)
-    options.ListenAnyIP(50051, listenOptions => listenOptions.Protocols = HttpProtocols.Http2);
     // Standard Web API server
     options.ListenAnyIP(3001);
 });

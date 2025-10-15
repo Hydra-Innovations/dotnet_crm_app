@@ -8,7 +8,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Daemo.SDK" Version="0.1.8" />
+    <!-- <ProjectReference Include="../Daemo.SDK/Daemo.SDK.csproj" /> -->
+    <PackageReference Include="Daemo.SDK" Version="0.2.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.6" />
     <PackageReference Include="Swashbuckle.AspNetCore.Annotations" Version="9.0.6" />
     <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
