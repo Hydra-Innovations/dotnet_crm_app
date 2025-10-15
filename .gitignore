@@ -3,3 +3,4 @@ bin/
 obj/
 .auth_token
 .ai_response
+.env
