@@ -94,27 +94,27 @@ public class CrmFunctions
         [ParameterDescription("Optional stage to filter deals by.")] DealStage? stage = null) 
         => await _crmService.GetAllDealsAsync(ownerId, stage);
         
-    [DaemoFunction("Identifies the top performing sales reps based on the value of 'Closed Won' deals.", Category = "Reporting", Roles = new[] { "SalesManager", "Admin" })]
-    public async Task<object> GetTopPerformingReps([ParameterDescription("The number of top reps to return.")] int limit = 3)
-    {
-        var deals = await _crmService.GetAllDealsAsync(stage: DealStage.ClosedWon);
-        var users = await _crmService.GetAllUsersAsync();
-        var userMap = users.ToDictionary(u => u.Id, u => u.Name);
-
-        var repPerformance = deals
-            .GroupBy(d => d.OwnerId)
-            .Select(g => new
-            {
-                OwnerId = g.Key,
-                OwnerName = userMap.GetValueOrDefault(g.Key, "Unknown User"),
-                TotalValue = g.Sum(d => d.DealAmount),
-                DealsWon = g.Count()
-            })
-            .OrderByDescending(r => r.TotalValue)
-            .Take(limit);
-            
-        return repPerformance;
-    }
+    // [DaemoFunction("Identifies the top performing sales reps based on the value of 'Closed Won' deals.", Category = "Reporting", Roles = new[] { "SalesManager", "Admin" })]
+    // public async Task<object> GetTopPerformingReps([ParameterDescription("The number of top reps to return.")] int limit = 3)
+    // {
+    //     var deals = await _crmService.GetAllDealsAsync(stage: DealStage.ClosedWon);
+    //     var users = await _crmService.GetAllUsersAsync();
+    //     var userMap = users.ToDictionary(u => u.Id, u => u.Name);
+    //
+    //     var repPerformance = deals
+    //         .GroupBy(d => d.OwnerId)
+    //         .Select(g => new
+    //         {
+    //             OwnerId = g.Key,
+    //             OwnerName = userMap.GetValueOrDefault(g.Key, "Unknown User"),
+    //             TotalValue = g.Sum(d => d.DealAmount),
+    //             DealsWon = g.Count()
+    //         })
+    //         .OrderByDescending(r => r.TotalValue)
+    //         .Take(limit);
+    //         
+    //     return repPerformance;
+    // }
 
     [DaemoFunction("Reassigns a deal from one user to another.", Category = "Deals", Roles = new[] { "SalesManager", "Admin" })]
     public async Task<bool> ReassignDeal(
