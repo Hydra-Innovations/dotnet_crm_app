@@ -5,6 +5,9 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
+using System.Runtime.CompilerServices;
+using CrmApp.Extensions;
 
 namespace CrmApp.Controllers;
 
@@ -75,6 +78,72 @@ public class AgentController : ControllerBase
         }
 
         return Ok(result);
+    }
+
+    [HttpPost("ask-stream")]
+    public async Task AskStream([FromBody] AgentQueryRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Query))
+        {
+            Response.StatusCode = 400;
+            await Response.WriteAsync("Query cannot be empty.");
+            return;
+        }
+
+        var userId = User.FindFirst("userId")?.Value;
+        var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
+        
+        if (string.IsNullOrEmpty(userId))
+        {
+            Response.StatusCode = 401;
+            await Response.WriteAsync("Invalid token: userId not found");
+            return;
+        }
+
+        // Set headers for Server-Sent Events (SSE)
+        Response.Headers.Append("Content-Type", "text/event-stream");
+        Response.Headers.Append("Cache-Control", "no-cache");
+        Response.Headers.Append("Connection", "keep-alive");
+
+        var primaryRole = DeterminePrimaryRole(roles);
+
+        var context = new Dictionary<string, string>
+        {
+            ["ownerId"] = userId,
+            ["userId"] = userId,
+            ["role"] = primaryRole
+        };
+        
+        var stream = _agentClient.ProcessQueryStreamedAsync(
+            request.Query,
+            request.ThreadId,
+            primaryRole,
+            context,
+            cancellationToken: HttpContext.RequestAborted // This is crucial for cancellation
+        );
+        
+        var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+        try
+        {
+            await foreach (var streamEvent in stream)
+            {
+                var eventType = streamEvent.Type.ToString().ToLowerInvariant();
+                var jsonData = JsonSerializer.Serialize(streamEvent, jsonOptions);
+
+                await Response.WriteAsync($"event: {eventType}\n");
+                await Response.WriteAsync($"data: {jsonData}\n\n");
+                await Response.Body.FlushAsync();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogWarning("Request was cancelled by the client.");
+        }
+        finally
+        {
+            _logger.LogInformation("Agent stream finished for user {UserId}.", userId);
+        }
     }
 
     [HttpPost("threads")]
